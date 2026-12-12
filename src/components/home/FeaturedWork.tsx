@@ -1,262 +1,191 @@
 "use client";
 
-import { useEffect, useRef, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import type { CaseStudy } from "@/lib/types";
-import ProjectCard from "@/components/work/ProjectCard";
-import SectionLabel from "@/components/ui/SectionLabel";
-
-const RotundaCarousel = dynamic(
-  () => import("@/components/originkit/ui/rotunda-carousel"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-full h-full flex items-center justify-center bg-bg">
-        <span className="font-body text-eyebrow uppercase tracking-widest text-text/30 animate-pulse">
-          Loading 3D Archive...
-        </span>
-      </div>
-    ),
-  },
-);
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react";
+import type { CaseStudy, ProjectMedia } from "@/lib/types";
 
 interface FeaturedWorkProps {
   studies: CaseStudy[];
 }
 
-// Alternating ratios for visual rhythm across the row
-const RATIOS = ["portrait", "landscape", "portrait"] as const;
+const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-const FALLBACK_SHOWCASE_IMAGES = [
-  { image: "/placeholder-media/studio-buntu/01.png" },
-  { image: "/placeholder-media/shawls-and-soul/01-hero-flagship.png" },
-  { image: "/placeholder-media/studio-buntu/02.png" },
-  { image: "/placeholder-media/shawls-and-soul/04-packaging-unboxing.png" },
-  { image: "/placeholder-media/studio-buntu/03.png" },
-  { image: "/placeholder-media/shawls-and-soul/06-swat-editorial.png" },
-  { image: "/placeholder-media/studio-buntu/04.png" },
-  { image: "/placeholder-media/shawls-and-soul/02-brand-identity-board.png" },
-];
+const slugOf = (s: CaseStudy) => (typeof s.slug === "string" ? s.slug : s.slug.current);
+const isVideo = (m?: ProjectMedia) =>
+  !m?.url || m.mediaType === "video" || /\.(mp4|mov|webm)$/i.test(m.url);
+
+/**
+ * The hero already plays the Studio Buntu reel, so features prefer a still:
+ * the hero image when it is one, otherwise the first gallery image.
+ * `orientation` picks a portrait still for the second feature to vary rhythm.
+ */
+function pickStill(study: CaseStudy, orientation: "landscape" | "portrait"): ProjectMedia | null {
+  const pool = [study.heroMedia, ...(study.gallery ?? [])].filter(
+    (m): m is ProjectMedia => Boolean(m && !isVideo(m)),
+  );
+  if (!pool.length) return null;
+  if (orientation === "portrait") {
+    const portrait = pool.find((m) => /editorial|portrait|0[345]\.png$/i.test(m.url ?? ""));
+    if (portrait) return portrait;
+  }
+  return pool[0];
+}
+
+function ProjectMeta({ study, className = "" }: { study: CaseStudy; className?: string }) {
+  const slug = slugOf(study);
+  return (
+    <div className={className}>
+      <h3
+        className="font-display text-text text-4xl md:text-5xl"
+        style={{ lineHeight: 0.95, letterSpacing: "-0.015em" }}
+      >
+        {study.title}
+      </h3>
+      <p className="font-body text-[0.95rem] text-text/50 mt-3">
+        {study.pillar?.name}
+        {study.year ? ` · ${study.year}` : ""}
+      </p>
+      <p className="font-body text-body text-text/75 mt-5 max-w-[42ch] leading-relaxed">
+        {study.description}
+      </p>
+      <Link
+        href={`/work/${slug}`}
+        data-cursor="true"
+        data-cursor-text="Open"
+        className="group inline-flex items-center gap-2 mt-6 font-body text-[1rem] text-text border-b border-text/25 hover:border-text pb-0.5 transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        View case
+        <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-micro group-hover:translate-x-0.5" />
+      </Link>
+    </div>
+  );
+}
+
+function FeatureImage({
+  study,
+  media,
+  aspect,
+  sizes,
+}: {
+  study: CaseStudy;
+  media: ProjectMedia;
+  aspect: string;
+  sizes: string;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <Link
+      href={`/work/${slugOf(study)}`}
+      data-cursor="true"
+      data-cursor-text="View"
+      aria-label={`${study.title} case study`}
+      className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg"
+    >
+      <motion.div
+        className={`relative w-full overflow-hidden bg-text/[0.04] ${aspect}`}
+        initial={reduce ? false : { clipPath: "inset(12% 0% 0% 0%)", opacity: 0.4 }}
+        whileInView={{ clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }}
+        viewport={{ once: true, amount: 0.3 }}
+        // UX reason: the frame opens as it enters, pacing one project at a time
+        transition={{ duration: 0.9, ease: EASE }}
+      >
+        <Image
+          src={media.url as string}
+          alt={media.alt ?? study.title}
+          fill
+          sizes={sizes}
+          className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+        />
+      </motion.div>
+    </Link>
+  );
+}
 
 export default function FeaturedWork({ studies }: FeaturedWorkProps) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [carouselState, setCarouselState] = useState<"loading" | "ready" | "fallback">("loading");
+  const withMedia = studies
+    .map((s, i) => ({ s, still: pickStill(s, i === 1 ? "portrait" : "landscape") }))
+    .filter((x): x is { s: CaseStudy; still: ProjectMedia } => Boolean(x.still));
 
-  const carouselImages = useMemo(() => {
-    const extracted: { image: string }[] = [];
-    studies.forEach((s) => {
-      if (s.heroMedia?.url && !s.heroMedia.url.endsWith(".mp4") && !s.heroMedia.url.endsWith(".mov")) {
-        extracted.push({ image: s.heroMedia.url });
-      }
-      s.gallery?.forEach((g) => {
-        if (g.url && !g.url.endsWith(".mp4") && !g.url.endsWith(".mov")) {
-          extracted.push({ image: g.url });
-        }
-      });
-    });
-
-    if (extracted.length >= 6) {
-      return extracted.slice(0, 10);
-    }
-    return FALLBACK_SHOWCASE_IMAGES;
-  }, [studies]);
-
-  // Safety fallback: if 3D scene takes >4.5s (slow 3G / throttled network / WebGL delay), gracefully fall back
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setCarouselState((prev) => (prev === "loading" ? "fallback" : prev));
-    }, 4500);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-
-    const section = sectionRef.current;
-    if (!section) return;
-
-    const ctx = gsap.context(() => {
-      const cards = section.querySelectorAll<HTMLElement>("[data-reveal-card]");
-      const header = section.querySelector<HTMLElement>("[data-reveal-header]");
-      const rotunda = section.querySelector<HTMLElement>("[data-reveal-rotunda]");
-
-      // Reveal section header first
-      if (header) {
-        gsap.fromTo(
-          header,
-          { opacity: 0 },
-          {
-            opacity: 1,
-            duration: 0.65,
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: section,
-              start: "top 80%",
-              once: true,
-            },
-          },
-        );
-      }
-
-      // Reveal 3D Rotunda Carousel
-      if (rotunda) {
-        gsap.fromTo(
-          rotunda,
-          { opacity: 0, scale: 0.96 },
-          {
-            opacity: 1,
-            scale: 1,
-            duration: 0.8,
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: rotunda,
-              start: "top 85%",
-              once: true,
-            },
-          },
-        );
-      }
-
-      // Cards stagger in with a vertical settle
-      gsap.fromTo(
-        cards,
-        { opacity: 0, y: 40 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.65,
-          ease: "power2.out",
-          stagger: 0.1,
-          scrollTrigger: {
-            trigger: rotunda || section,
-            start: "bottom 80%",
-            once: true,
-          },
-        },
-      );
-    }, sectionRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
+  const [first, second] = withMedia;
+  const featuredIds = new Set(withMedia.slice(0, 2).map((x) => x.s._id));
+  const rest = studies.filter((s) => !featuredIds.has(s._id));
 
   if (!studies.length) return null;
 
   return (
-    <section id="featured-work" ref={sectionRef} className="container py-24 md:py-32">
-      {/* Section header with SectionLabel & bold short sentence */}
-      <div
-        data-reveal-header
-        className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 md:mb-12 border-t border-text/10 pt-10"
-        style={{ opacity: 0 }}
-      >
-        <div>
-          <SectionLabel className="mb-4">Selected work</SectionLabel>
-          <h2
-            className="font-display text-text text-3xl md:text-5xl"
-            style={{ lineHeight: 1, letterSpacing: "-0.02em" }}
-          >
-            Built with intent.
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-6">
-          <span className="font-body text-eyebrow uppercase tracking-widest text-text/40 hidden sm:inline-block">
-            {carouselState === "fallback" ? "[ ARCHIVE GALLERY ]" : "[ DRAG TO EXPLORE ]"}
-          </span>
-          <Link
-            href="/work"
-            id="featured-work-all-link"
-            data-cursor="true"
-            data-cursor-text="View All"
-            className="font-body text-eyebrow uppercase tracking-widest text-text/50 hover:text-accent transition-colors duration-micro ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            All work (4) →
-          </Link>
-        </div>
+    <section id="featured-work" aria-labelledby="featured-work-title" className="container pt-28 md:pt-40 pb-8">
+      <div className="flex items-end justify-between gap-6 mb-12 md:mb-16">
+        <h2
+          id="featured-work-title"
+          className="font-display text-text text-5xl md:text-7xl"
+          style={{ lineHeight: 0.92, letterSpacing: "-0.02em" }}
+        >
+          Selected work
+        </h2>
+        <Link
+          href="/work"
+          id="featured-work-all-link"
+          data-cursor="true"
+          data-cursor-text="View all"
+          className="group shrink-0 inline-flex items-center gap-2 font-body text-[1rem] text-text/70 hover:text-text border-b border-text/25 hover:border-text pb-0.5 transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          All work ({studies.length})
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
       </div>
 
-      {/* 3D WebGL Rotunda Carousel Showcase or Resilient Fallback Grid */}
-      <div
-        data-reveal-rotunda
-        className="w-full relative h-[420px] sm:h-[500px] md:h-[580px] lg:h-[640px] mb-16 md:mb-24 overflow-hidden border border-text/10 bg-bg select-none"
-        style={{ opacity: 0 }}
-      >
-        {carouselState === "fallback" ? (
-          /* Editorial Fallback Grid for Slow Connections / WebGL unavailable */
-          <div className="w-full h-full p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 bg-bg overflow-hidden">
-            {carouselImages.slice(0, 8).map((item, idx) => (
-              <div
-                key={idx}
-                className="relative overflow-hidden border border-text/10 bg-white/[0.02] group"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.image}
-                  alt={`Archive artifact ${idx + 1}`}
-                  loading="lazy"
-                  className="w-full h-full object-cover grayscale contrast-125 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-ui ease-out"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-bg/90 via-transparent to-transparent pointer-events-none" />
-                <span className="absolute bottom-2 left-2 font-body text-[0.62rem] uppercase tracking-wider text-text/50">
-                  {`0${idx + 1}`}
-                </span>
-              </div>
-            ))}
+      {/* Feature 1: wide still, copy hangs off the right edge */}
+      {first && (
+        <article className="grid grid-cols-mobile gap-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop gap-y-8 items-end">
+          <div className="col-span-4 md:col-span-6 lg:col-span-8">
+            <FeatureImage
+              study={first.s}
+              media={first.still}
+              aspect="aspect-[16/10]"
+              sizes="(min-width: 1024px) 66vw, 100vw"
+            />
           </div>
-        ) : (
-          <RotundaCarousel
-            images={carouselImages}
-            background="#0E0E0E"
-            gap={40}
-            panelWidth={1500}
-            panelHeight={1000}
-            rounded={2}
-            distance={76}
-            tilt={0}
-            speed={30}
-            cursor={{ hover: 85, damping: 55 }}
-            style={{ width: "100%", height: "100%" }}
-            onReady={() => setCarouselState("ready")}
-            onError={() => setCarouselState("fallback")}
+          <ProjectMeta study={first.s} className="col-span-4 md:col-span-5 lg:col-span-4 lg:pl-4" />
+        </article>
+      )}
+
+      {/* Feature 2: portrait still pushed right, copy dropped low on the left */}
+      {second && (
+        <article className="grid grid-cols-mobile gap-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop gap-y-8 mt-24 md:mt-36 items-end">
+          <div className="col-span-4 md:col-span-4 md:col-start-3 lg:col-span-5 lg:col-start-8 lg:row-start-1">
+            <FeatureImage
+              study={second.s}
+              media={second.still}
+              aspect="aspect-[4/5]"
+              sizes="(min-width: 1024px) 40vw, (min-width: 768px) 66vw, 100vw"
+            />
+          </div>
+          <ProjectMeta
+            study={second.s}
+            className="col-span-4 md:col-span-5 lg:col-span-5 lg:col-start-2 lg:row-start-1 lg:pb-16"
           />
-        )}
-        
-        {/* Subtle bottom edge gradient & interactive indicator */}
-        <div className="absolute inset-x-0 bottom-0 pointer-events-none flex items-center justify-between p-4 md:p-6 bg-gradient-to-t from-bg/90 via-bg/20 to-transparent">
-          <span className="font-body text-eyebrow uppercase tracking-widest text-text/60 bg-bg/80 px-3 py-1.5 border border-text/10">
-            {carouselState === "fallback" ? "Studio Archive" : "3D Studio Archive"}
-          </span>
-          <span className="font-body text-eyebrow uppercase tracking-widest text-text/40">
-            {carouselState === "fallback" ? "Curated Grid" : "Interactive Ring"}
-          </span>
-        </div>
-      </div>
+        </article>
+      )}
 
-      {/* Case Study Cards Grid */}
-      <div className="grid grid-cols-mobile gap-y-12 gap-x-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop">
-        {studies.map((study, i) => (
-          <div
-            key={study._id}
-            data-reveal-card
-            style={{ opacity: 0 }}
-            className={[
-              "col-span-4 md:col-span-3 lg:col-span-4",
-              // Centre card is offset vertically on desktop to break the rigid row rhythm
-              i === 1 ? "lg:mt-20" : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          >
-            <ProjectCard study={study} ratio={RATIOS[i % 3]} index={i} />
-          </div>
-        ))}
-      </div>
+      {/* Projects without media yet: named, linked, never shown as an empty frame */}
+      {rest.length > 0 && (
+        <p className="mt-24 md:mt-32 font-body text-body-lg text-text/55 max-w-[60ch]">
+          Also in the archive:{" "}
+          {rest.map((s, i) => (
+            <span key={s._id}>
+              <Link
+                href={`/work/${slugOf(s)}`}
+                className="text-text border-b border-text/25 hover:border-text transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {s.title}
+              </Link>
+              {i < rest.length - 2 ? ", " : i === rest.length - 2 ? " and " : "."}
+            </span>
+          ))}
+        </p>
+      )}
     </section>
   );
 }

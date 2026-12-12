@@ -1,12 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import SectionLabel from "@/components/ui/SectionLabel";
-import StatBadge from "@/components/ui/StatBadge";
-import MarqueeStrip from "@/components/ui/MarqueeStrip";
-
-import { ClientLogo } from "@/lib/logos";
+import { ArrowRight } from "@phosphor-icons/react";
+import type { ClientLogo } from "@/lib/logos";
 
 interface AboutSectionProps {
   copy?: string;
@@ -15,110 +13,117 @@ interface AboutSectionProps {
 
 // Fallback copy if siteSettings.aboutShortCopy is not yet set in Sanity
 const FALLBACK_COPY =
-  "I work across brand identity, campaign design, and growth automation — three disciplines that sharpen each other. A brand without campaigns stays invisible. A campaign without identity is forgettable. Growth without a brand to grow is noise. I build all three as a single system.";
+  "I work across brand identity, campaign design and growth automation, three disciplines that sharpen each other. A brand without campaigns stays invisible. A campaign without identity is forgettable. Growth without a brand to grow is noise. I build all three as a single system.";
 
-const EASE: [number, number, number, number] = [0, 0, 0.2, 1];
-
-const MARQUEE_CLIENTS = [
-  "Studio Buntu",
-  "Shawls & Soul",
-  "Blu-X",
-  "TechFest IMS",
-  "Brand Systems",
-  "Campaign Direction",
-  "AI Automation",
+const FACTS = [
+  { term: "Practice", detail: "Independent, one designer end to end" },
+  { term: "Clients", detail: "B2B and consumer brands" },
+  { term: "Range", detail: "From Shawls & Soul to mehbob.mov" },
 ];
 
-export default function AboutSection({ copy, logos }: AboutSectionProps) {
-  const prefersReducedMotion = useReducedMotion();
-  const rm = prefersReducedMotion;
+const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-  const displayCopy =
-    copy && copy !== "[PLACEHOLDER COPY]" ? copy : FALLBACK_COPY;
+function ClientLogos({ logos }: { logos: ClientLogo[] }) {
+  // Two copies of the row make the loop seamless; the second is hidden from screen readers.
+  const row = (hidden: boolean) => (
+    <ul className="flex shrink-0 items-center gap-16 md:gap-24 pr-16 md:pr-24 list-none m-0 p-0" aria-hidden={hidden || undefined}>
+      {logos.map((logo) => (
+        <li key={`${hidden ? "b" : "a"}-${logo.src}`} className="client-logo-item shrink-0">
+          <Image
+            src={logo.src}
+            alt={hidden ? "" : logo.alt}
+            width={200}
+            height={40}
+            className="client-logo h-8 md:h-10 w-auto object-contain"
+          />
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
-    <section
-      id="about"
-      className="py-24 md:py-32 border-t border-text/10 overflow-hidden"
-      aria-label="About"
-    >
+    <div className="mt-28 md:mt-40">
+      <p className="container font-body text-body text-text/50 mb-8">Brands I have worked with</p>
+      <div className="relative overflow-hidden border-y border-text/[0.1] py-10 md:py-12">
+        {/* UX reason: a slow loop shows breadth of clients without a long list; pauses on hover, static for reduced motion */}
+        <div className="marquee-track" style={{ ["--marquee-duration" as string]: "40s" }}>
+          {row(false)}
+          {row(true)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AboutSection({ copy, logos }: AboutSectionProps) {
+  const reduce = useReducedMotion();
+  const displayCopy = copy && copy !== "[PLACEHOLDER COPY]" ? copy : FALLBACK_COPY;
+
+  return (
+    <section id="about" aria-labelledby="about-title" className="pt-32 md:pt-48">
       <div className="container">
-        <div className="grid grid-cols-mobile gap-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop items-start">
-          {/* ── Copy column ── */}
+        <h2
+          id="about-title"
+          className="font-display text-text mb-14 md:mb-20"
+          style={{ fontSize: "clamp(3.25rem, 9vw, 8.5rem)", lineHeight: 0.88, letterSpacing: "-0.025em" }}
+        >
+          Intent over volume.
+        </h2>
+
+        <div className="grid grid-cols-mobile gap-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop gap-y-10 items-start">
           <motion.div
-            className="col-span-4 md:col-span-4 lg:col-span-7 order-2 md:order-1 p-6 md:p-10 rounded-3xl bg-white/[0.02] border border-white/[0.08] backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.2)]"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: "-80px" }}
-            // UX reason: gentle fade-in creates a calm reading moment after the motion-heavy sections above it
-            transition={{ duration: rm ? 0.01 : 0.65, ease: EASE }}
+            className="col-span-4 md:col-span-3 lg:col-span-4"
+            initial={reduce ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            // UX reason: the portrait arrives first so the copy beside it reads as a person speaking
+            transition={{ duration: 0.8, ease: EASE }}
           >
-            <SectionLabel className="mb-4">Who I am</SectionLabel>
-
-            <h2
-              className="font-display text-text text-3xl md:text-5xl mb-6 md:mb-8"
-              style={{ lineHeight: 1, letterSpacing: "-0.02em" }}
-            >
-              Intent over volume.
-            </h2>
-
-            <p className="font-body text-body-lg text-text/85 leading-relaxed mb-6">
-              {displayCopy}
-            </p>
-
-            {/* Range line — inline text */}
-            <p className="font-body text-body text-text/50 mb-8">
-              From{" "}
-              <span className="text-text/90 font-medium">Shawls &amp; Soul</span>{" "}
-              to{" "}
-              <span className="text-text/90 font-medium">mehbob.mov</span> — one
-              approach, applied across categories.
-            </p>
-
-            {/* Stat badges row (A6) */}
-            <div className="flex flex-wrap gap-3 pt-6 border-t border-white/[0.08]">
-              <StatBadge>Independent Designer</StatBadge>
-              <StatBadge>B2B &amp; Consumer</StatBadge>
-              <StatBadge>End-to-End Delivery</StatBadge>
+            <div className="relative w-full aspect-[4/5] overflow-hidden bg-text/[0.04]" data-cursor="true" data-cursor-text="Hikmatyar">
+              <Image
+                src="/placeholder-media/about/portrait.png"
+                alt="Hikmatyar, brand identity designer"
+                fill
+                sizes="(min-width: 1024px) 30vw, (min-width: 768px) 50vw, 100vw"
+                className="object-cover object-top"
+              />
             </div>
           </motion.div>
 
-          {/* ── Photo column ── */}
           <motion.div
-            className="col-span-4 md:col-span-2 md:col-start-5 lg:col-span-4 lg:col-start-9 order-1 md:order-2 mb-8 md:mb-0"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: "-80px" }}
-            // UX reason: slight delay so copy and photo don't compete — photo arrives after the reader starts reading
-            transition={{
-              duration: rm ? 0.01 : 0.65,
-              ease: EASE,
-              delay: rm ? 0 : 0.15,
-            }}
+            className="col-span-4 md:col-span-3 lg:col-span-6 lg:col-start-6"
+            initial={reduce ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.8, ease: EASE, delay: 0.1 }}
           >
-            <div
-              className="relative rounded-3xl overflow-hidden p-3 bg-white/[0.02] border border-white/[0.08] backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.25)] group"
-              style={{ aspectRatio: "3 / 4" }}
+            <p className="font-body text-body-lg md:text-[1.35rem] text-text/85 leading-relaxed">
+              {displayCopy}
+            </p>
+
+            <dl className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-8 border-t border-text/[0.12] pt-8 m-0">
+              {FACTS.map((f) => (
+                <div key={f.term}>
+                  <dt className="font-body text-[0.9rem] text-text/45">{f.term}</dt>
+                  <dd className="font-body text-body text-text mt-2 m-0 leading-snug">{f.detail}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <Link
+              href="/about"
               data-cursor="true"
-              data-cursor-text="Hikmatyar"
+              data-cursor-text="Open"
+              className="group inline-flex items-center gap-2 mt-10 font-body text-[1rem] text-text/70 hover:text-text border-b border-text/25 hover:border-text pb-0.5 transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <div className="relative w-full h-full rounded-2xl overflow-hidden">
-                <Image
-                  src="/placeholder-media/about/portrait.png"
-                  alt="Hikmatyar — Brand Identity Designer"
-                  fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 33vw, 25vw"
-                  className="object-cover object-top transition-transform duration-reveal ease-out group-hover:scale-[1.03]"
-                  priority={false}
-                />
-              </div>
-            </div>
+              More about me
+              <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-micro group-hover:translate-x-0.5" />
+            </Link>
           </motion.div>
         </div>
       </div>
 
-      {/* Marquee Strip (A5) with dynamic client logos */}
-      <MarqueeStrip logos={logos} items={!logos || logos.length === 0 ? MARQUEE_CLIENTS : undefined} duration="28s" />
+      {logos && logos.length > 0 && <ClientLogos logos={logos} />}
     </section>
   );
 }

@@ -35,6 +35,7 @@ const config: Config = {
         bg: "var(--bg)",
         text: "var(--text)",
         accent: "var(--accent)",
+        "on-accent": "var(--on-accent)",
       },
       fontFamily: {
         display: ["var(--font-degular-display)", "Arial Narrow", "sans-serif"],
@@ -82,7 +83,8 @@ const config: Config = {
         "grid-desktop": "24px",
       },
       borderRadius: {
-        sharp: "1.25rem",
+        // AGENTS.md: 0-2px everywhere, sharp and editorial
+        sharp: "2px",
       },
       transitionDuration: {
         micro: "150ms",
