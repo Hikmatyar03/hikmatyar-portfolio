@@ -1,108 +1,76 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight } from "@phosphor-icons/react";
 import type { ServicePillar } from "@/lib/types";
-import SectionLabel from "@/components/ui/SectionLabel";
-import CategoryTag from "@/components/ui/CategoryTag";
 
 interface ServicesSectionProps {
   pillars: ServicePillar[];
 }
 
+const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
 export default function ServicesSection({ pillars }: ServicesSectionProps) {
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-
-    const section = sectionRef.current;
-    if (!section) return;
-
-    const ctx = gsap.context(() => {
-      const items = section.querySelectorAll<HTMLElement>("[data-pillar]");
-
-      gsap.fromTo(
-        items,
-        { opacity: 0, y: 28 },
-        {
-          opacity: 1,
-          y: 0,
-          // UX reason: reveals each service pillar one by one so the reader absorbs each before the next arrives
-          duration: 0.65,
-          ease: "power2.out",
-          stagger: 0.1,
-          scrollTrigger: {
-            trigger: section,
-            start: "top 72%",
-            once: true,
-          },
-        },
-      );
-    }, sectionRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
-
-  if (!pillars.length) return null;
+  const reduce = useReducedMotion();
 
   return (
-    <section
-      id="services"
-      ref={sectionRef}
-      className="container py-24 md:py-32 border-t border-text/10"
-      aria-label="Services"
-    >
-      {/* Section Header with SectionLabel & bold short sentence */}
-      <div className="mb-16 md:mb-20">
-        <SectionLabel className="mb-4">Services &amp; Capabilities</SectionLabel>
+    <section id="services" aria-labelledby="services-title" className="container pt-32 md:pt-48">
+      <div className="grid grid-cols-mobile gap-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop">
         <h2
-          className="font-display text-text text-3xl md:text-5xl"
-          style={{ lineHeight: 1, letterSpacing: "-0.02em" }}
+          id="services-title"
+          className="col-span-4 md:col-span-6 lg:col-span-8 font-display text-text text-5xl md:text-7xl mb-6"
+          style={{ lineHeight: 0.92, letterSpacing: "-0.02em" }}
         >
-          Three disciplines. One system.
+          Three disciplines, one system.
         </h2>
+        <p className="col-span-4 md:col-span-5 lg:col-span-6 font-body text-body-lg text-text/65 leading-relaxed mb-14 md:mb-20">
+          Identity gives a brand its shape, campaigns give it a voice, and growth work puts it in front of the right people.
+        </p>
       </div>
 
-      <div className="grid grid-cols-mobile gap-y-8 gap-x-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop">
-        {pillars.map((pillar) => (
-          <div
+      <ul className="list-none m-0 p-0 border-t border-text/[0.12]">
+        {pillars.map((pillar, i) => (
+          <motion.li
             key={pillar._id}
-            data-pillar
-            style={{ opacity: 0 }}
-            className="col-span-4 md:col-span-2 lg:col-span-4 flex flex-col justify-between p-7 md:p-9 rounded-3xl bg-white/[0.02] hover:bg-white/[0.045] border border-white/[0.08] hover:border-white/[0.18] backdrop-blur-xl transition-all duration-ui shadow-[0_8px_32px_rgba(0,0,0,0.2)]"
+            className="group border-b border-text/[0.12]"
+            initial={reduce ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.4 }}
+            // UX reason: rows settle in sequence so each discipline is read on its own
+            transition={{ duration: 0.7, ease: EASE, delay: i * 0.08 }}
           >
-            <div>
-              {/* Pillar name as eyebrow label */}
-              <p className="font-body text-eyebrow uppercase tracking-widest text-accent mb-4">
+            <div className="grid grid-cols-mobile gap-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop gap-y-4 py-8 md:py-12 items-baseline">
+              <h3
+                className="col-span-4 md:col-span-6 lg:col-span-6 font-display text-text text-4xl md:text-6xl transition-transform duration-ui ease-ui lg:group-hover:translate-x-2 motion-reduce:transform-none"
+                style={{ lineHeight: 0.95, letterSpacing: "-0.015em" }}
+              >
                 {pillar.name}
-              </p>
-
-              {/* One-line description — body-lg for reading weight */}
-              <p className="font-body text-body-lg text-text/90 leading-relaxed mb-8">
+              </h3>
+              <p className="col-span-4 md:col-span-3 lg:col-span-4 font-body text-body-lg text-text/75 leading-relaxed">
                 {pillar.oneLineDescription}
               </p>
+              {pillar.capabilityWords && pillar.capabilityWords.length > 0 && (
+                <ul className="col-span-4 md:col-span-3 lg:col-span-2 list-none m-0 p-0 font-body text-[0.95rem] text-text/50 leading-7">
+                  {pillar.capabilityWords.map((word) => (
+                    <li key={word}>{word}</li>
+                  ))}
+                </ul>
+              )}
             </div>
-
-            {/* Capability chips using CategoryTag */}
-            {pillar.capabilityWords && pillar.capabilityWords.length > 0 && (
-              <div
-                className="flex flex-wrap gap-2 pt-4 border-t border-white/[0.06]"
-                aria-label={`${pillar.name} capabilities`}
-              >
-                {pillar.capabilityWords.map((word) => (
-                  <CategoryTag key={word}>
-                    {word}
-                  </CategoryTag>
-                ))}
-              </div>
-            )}
-          </div>
+          </motion.li>
         ))}
-      </div>
+      </ul>
+
+      <Link
+        href="/services"
+        data-cursor="true"
+        data-cursor-text="Open"
+        className="group inline-flex items-center gap-2 mt-10 font-body text-[1rem] text-text/70 hover:text-text border-b border-text/25 hover:border-text pb-0.5 transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        How each engagement works
+        <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-micro group-hover:translate-x-0.5" />
+      </Link>
     </section>
   );
 }

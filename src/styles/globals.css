@@ -7,6 +7,7 @@
   --bg: #0e0e0e;
   --text: #d8d8d8;
   --accent: #ff4a4a;
+  --on-accent: #0e0e0e;
   --font-degular-display: "Degular Display";
   --font-degular-text: "Degular Text";
 }
@@ -15,6 +16,7 @@
   --bg: #f2f0ec;
   --text: #16161a;
   --accent: #ff4a4a;
+  --on-accent: #0e0e0e;
   --font-degular-display: "Degular Display";
   --font-degular-text: "Degular Text";
 }
@@ -194,115 +196,6 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
 }
 
-/* ── Liquid Pixel Cursor (Fluid Dynamics + Difference Blend Mode) ── */
-.liquid-cursor {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
-  background-color: #ffffff;
-  mix-blend-mode: difference;
-  pointer-events: none;
-  z-index: 100000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
-  will-change: transform, width, height;
-  transition:
-    width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-    height 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-    padding 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-    border-radius 0.3s ease;
-}
-
-.liquid-cursor--active {
-  width: auto;
-  min-width: 88px;
-  height: 34px;
-  padding: 0 18px;
-  border-radius: 9999px;
-  background-color: #ffffff;
-  box-shadow: 0 0 20px rgba(255, 255, 255, 0.6);
-}
-
-.liquid-cursor--clicking {
-  transform: scale(0.82) !important;
-  transition: transform 0.08s ease-out;
-}
-
-/* Viscous trailing fluid meniscus halo */
-.liquid-cursor-follower {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  border: 1px dashed rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.05);
-  mix-blend-mode: difference;
-  pointer-events: none;
-  z-index: 99999;
-  will-change: transform;
-  transition:
-    width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.2s ease;
-}
-
-.liquid-cursor-follower--active {
-  width: 72px;
-  height: 72px;
-  opacity: 0.3;
-  border-style: solid;
-}
-
-.liquid-cursor-follower--clicking {
-  width: 24px;
-  height: 24px;
-}
-
-/* Sharp pixel center inside liquid core */
-.liquid-cursor__pixel-core {
-  width: 4px;
-  height: 4px;
-  background-color: #000000;
-  border-radius: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease;
-}
-
-.liquid-cursor--active .liquid-cursor__pixel-core {
-  display: none;
-}
-
-.liquid-cursor__label {
-  font-family: var(--font-degular-text), monospace, sans-serif;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #000000; /* Inverts against #FFFFFF difference pill */
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
-  animation: liquidPixelLabel 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-@keyframes liquidPixelLabel {
-  from {
-    opacity: 0;
-    transform: scale(0.85) translateY(2px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
 /* ── Marquee strip ── */
 @keyframes marquee-scroll {
   0% {
@@ -326,24 +219,22 @@
   animation-play-state: paused;
 }
 
-/* ── Logo Marquee Filter Normalization ── */
-.logo-filter-dark,
-.logo-filter-normalized {
-  opacity: 0.72;
+/* ── Client logos ──
+   Uploaded artwork is white line art. Dark theme: soften to the text tone.
+   Light theme: force to near-black so it stays visible on the light ground. */
+.client-logo {
+  opacity: 0.7;
   filter: brightness(0) invert(0.85);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 150ms ease-out;
 }
 
-.logo-filter-light {
+[data-theme="light"] .client-logo {
+  filter: brightness(0);
+  opacity: 0.75;
+}
+
+.client-logo-item:hover .client-logo {
   opacity: 1;
-  filter: none;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.logo-filter-accent,
-.group\/logo:hover .group-hover\/logo\:logo-filter-accent {
-  opacity: 1 !important;
-  filter: brightness(0) saturate(100%) invert(42%) sepia(85%) saturate(3200%) hue-rotate(335deg) brightness(101%) contrast(102%) drop-shadow(0 0 12px rgba(255, 74, 74, 0.55)) !important;
 }
 
 /* ── Hero Gradient Overlay (Themed) ── */

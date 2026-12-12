@@ -1,63 +1,70 @@
 import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 
-// Footer renders identically on every route — Phase 3 spec.
-// Deliberately light: name, one line, two CTAs, copyright.
-// Social links placeholder — wired to siteSettings in Phase 4 when getSiteSettings() is fetched server-side.
+// Shared on every route: one closing statement, two distinct actions
+// (write to me / book a call), then the small print.
 
 const CURRENT_YEAR = new Date().getFullYear();
 
+const LINKS = [
+  { href: "/work", label: "Work" },
+  { href: "/services", label: "Services" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
+];
+
 export default function Footer() {
   return (
-    <footer className="border-t border-text/[0.08] mt-32 bg-bg/60 backdrop-blur-xl">
-      <div className="container py-14 md:py-16">
-        <div className="grid grid-cols-mobile gap-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop items-end">
+    <footer className="mt-24 md:mt-32 border-t border-text/[0.1]">
+      <div className="container pt-20 md:pt-28 pb-10">
+        <h2
+          className="font-display text-text max-w-[14ch]"
+          style={{ fontSize: "clamp(3rem, 8vw, 7.5rem)", lineHeight: 0.9, letterSpacing: "-0.025em" }}
+        >
+          Got a brand worth building?
+        </h2>
 
-          {/* ── Left: name + positioning line ── */}
-          <div className="col-span-4 md:col-span-3 lg:col-span-4 mb-10 md:mb-0">
-            <p
-              className="font-display text-text mb-2"
-              style={{ fontSize: "1.75rem", lineHeight: 1, letterSpacing: "-0.01em" }}
-            >
-              Hikmatyar
-            </p>
-            <p className="font-body text-body text-text/50 max-w-xs leading-relaxed">
-              Brand identity, campaign design,&nbsp;growth systems.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4 mt-10 md:mt-12">
+          <Link
+            href="/contact"
+            id="footer-cta-project"
+            data-cursor="true"
+            data-cursor-text="Contact"
+            className="group inline-flex items-center gap-3 h-12 px-6 rounded-sharp bg-accent text-on-accent font-body text-[1rem] font-medium whitespace-nowrap transition-transform duration-micro ease-micro hover:-translate-y-px active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          >
+            Start a project
+            <ArrowRight size={18} weight="bold" aria-hidden="true" className="transition-transform duration-micro group-hover:translate-x-0.5" />
+          </Link>
+          <a
+            href="https://cal.com/hikmatyar"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor="true"
+            data-cursor-text="Book"
+            className="inline-flex items-center gap-2 font-body text-[1rem] text-text/80 hover:text-text border-b border-text/25 hover:border-text pb-0.5 whitespace-nowrap transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            Book a call
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </div>
 
-          {/* ── Centre: CTAs ── */}
-          <div className="col-span-4 md:col-span-3 md:col-start-4 lg:col-span-4 lg:col-start-5 flex flex-wrap gap-3 mb-10 md:mb-0">
-            {/* Primary CTA */}
-            <Link
-              href="/contact"
-              id="footer-cta-project"
-              data-cursor="true"
-              data-cursor-text="Let's Go"
-              className="inline-block font-body text-eyebrow uppercase tracking-widest bg-accent text-bg px-6 py-3 rounded-full shadow-[0_0_20px_rgba(255,74,74,0.35)] transition-all duration-micro ease-micro hover:opacity-90 hover:shadow-[0_0_28px_rgba(255,74,74,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-            >
-              Start a project
-            </Link>
-            {/* Secondary CTA — glass outlined */}
-            <a
-              href="https://cal.com/hikmatyar"
-              target="_blank"
-              rel="noopener noreferrer"
-              id="footer-cta-call"
-              data-cursor="true"
-              data-cursor-text="Book"
-              className="inline-block font-body text-eyebrow uppercase tracking-widest border border-text/[0.12] bg-text/[0.03] backdrop-blur-md text-text px-6 py-3 rounded-full transition-all duration-micro ease-micro hover:border-text/[0.25] hover:bg-text/[0.08] hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              Book a call
-            </a>
-          </div>
-
-          {/* ── Right: copyright ── */}
-          <div className="col-span-4 md:col-span-2 md:col-start-7 lg:col-span-4 lg:col-start-9 flex items-end justify-start md:justify-end">
-            <p className="font-body text-eyebrow uppercase tracking-widest text-text/30">
-              &copy; {CURRENT_YEAR} Hikmatyar
-            </p>
-          </div>
-
+        <div className="mt-24 md:mt-32 pt-8 border-t border-text/[0.1] flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <p className="font-body text-body text-text/50">Brand identity, campaign design, growth systems.</p>
+          <nav aria-label="Footer navigation">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 list-none m-0 p-0">
+              {LINKS.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    className="font-body text-body text-text/60 hover:text-text transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <p className="font-body text-body text-text/40">© {CURRENT_YEAR} Hikmatyar</p>
         </div>
       </div>
     </footer>

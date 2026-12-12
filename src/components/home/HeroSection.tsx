@@ -1,248 +1,151 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { gsap } from "gsap";
-import SectionLabel from "@/components/ui/SectionLabel";
+import { ArrowRight, ArrowDown } from "@phosphor-icons/react";
 
 interface HeroSectionProps {
   headline: string;
   subline?: string;
 }
 
+const DEFAULT_SUBLINE =
+  "I build identity systems, campaigns and the growth engine behind them, for founders who want to be remembered.";
+
+const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
 export default function HeroSection({ headline, subline }: HeroSectionProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const scrollLineRef = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
+  const reduce = useReducedMotion();
 
-  // Respect reduced-motion: pause video if autoplay fired before hook resolved
+  // Reduced motion: never autoplay; the poster frame stands in for the reel.
   useEffect(() => {
-    if (prefersReducedMotion && videoRef.current) {
-      videoRef.current.pause();
+    const v = videoRef.current;
+    if (!v) return;
+    if (reduce) {
+      v.pause();
+    } else {
+      v.play().catch(() => {
+        /* autoplay blocked: poster stays visible */
+      });
     }
-  }, [prefersReducedMotion]);
+  }, [reduce]);
 
-  // GSAP: breathing scroll indicator line
-  // UX reason: a subtle pulse draws the eye downward, cuing vertical scrolling
-  useEffect(() => {
-    if (prefersReducedMotion || !scrollLineRef.current) return;
-
-    const tl = gsap.timeline({ repeat: -1 });
-    tl.fromTo(
-      scrollLineRef.current,
-      { scaleY: 0, transformOrigin: "top center" },
-      { scaleY: 1, duration: 0.9, ease: "power2.out" },
-    ).to(scrollLineRef.current, {
-      scaleY: 0,
-      transformOrigin: "bottom center",
-      duration: 0.7,
-      ease: "power2.in",
-      delay: 0.2,
-    });
-
-    return () => {
-      tl.kill();
-    };
-  }, [prefersReducedMotion]);
-
-  // Split headline into words for per-word stagger
   const words = headline.split(" ");
-
-  // Section-reveal tier timing constants
-  const WORD_DELAY_BASE = 0.2;
-  const WORD_STAGGER = 0.07;
-  const REVEAL_DURATION = 0.65;
-  const EASE: [number, number, number, number] = [0, 0, 0.2, 1];
+  const copy = subline ?? DEFAULT_SUBLINE;
+  const afterHeadline = 0.15 + words.length * 0.06;
 
   return (
     <section
       id="hero"
-      className="relative min-h-[92vh] md:min-h-screen flex flex-col justify-end overflow-hidden pt-28 pb-16 md:pb-20"
       aria-label="Introduction"
+      className="relative min-h-[100dvh] flex items-end pt-24 pb-12 md:pb-16"
     >
-      {/* ── Background atmospheric backdrop ── */}
-      <div className="absolute inset-0 z-0" aria-hidden="true">
-        <video
-          ref={videoRef}
-          className="w-full h-full object-cover opacity-60"
-          autoPlay={!prefersReducedMotion}
-          muted
-          loop
-          playsInline
-        >
-          <source src="/placeholder-media/hero/reel-01.mp4" type="video/mp4" />
-          <source src="/placeholder-media/hero/reel-02.mp4" type="video/mp4" />
-        </video>
-
-        {/* Film grain overlay — editorial texture, CSS-only */}
-        <div
-          className="absolute inset-0 z-[1] pointer-events-none"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E")`,
-            backgroundRepeat: "repeat",
-            backgroundSize: "256px 256px",
-            mixBlendMode: "overlay",
-            opacity: 0.5,
-          }}
-        />
-
-        {/* Gradient backdrop: clean contrast for editorial legibility (theme-adaptive) */}
-        <div className="absolute inset-0 z-[2] hero-gradient-overlay" />
-      </div>
-
-      {/* ── Hero content — two-column clean layout ── */}
-      <div className="container relative z-10 grid grid-cols-mobile gap-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop items-end">
-        {/* Left column — eyebrow + headline + subline + CTAs */}
-        <div className="col-span-4 md:col-span-5 lg:col-span-8 flex flex-col justify-end">
-          {/* Eyebrow label in square brackets */}
-          <SectionLabel className="mb-4 md:mb-6">
-            Brand Identity &amp; Strategy
-          </SectionLabel>
-
-          {/* Headline — per-word stagger reveal */}
+      <div className="container w-full grid grid-cols-mobile gap-grid-mobile md:grid-cols-tablet md:gap-grid-tablet lg:grid-cols-desktop lg:gap-grid-laptop xl:gap-grid-desktop items-end gap-y-10">
+        {/* ── Copy: bottom-left, carries the whole message ── */}
+        <div className="col-span-4 md:col-span-6 lg:col-span-7 lg:pb-2">
           <h1
-            className="font-display text-display text-text tracking-tight"
-            style={{ lineHeight: 0.9 }}
+            className="font-display text-text tracking-tight"
+            style={{ fontSize: "clamp(3rem, 6.4vw, 6.25rem)", lineHeight: 0.92 }}
           >
             {words.map((word, i) => (
-              <motion.span
-                key={`${word}-${i}`}
-                className="inline-block"
-                style={{ marginRight: "0.22em" }}
-                initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 44 }}
-                animate={{ opacity: 1, y: 0 }}
-                // UX reason: per-word stagger gives each word typographic weight; settle mimics ink on paper
-                transition={{
-                  duration: prefersReducedMotion ? 0.01 : REVEAL_DURATION,
-                  ease: EASE,
-                  delay: prefersReducedMotion ? 0 : WORD_DELAY_BASE + i * WORD_STAGGER,
-                }}
-              >
-                {word}
-              </motion.span>
+              <span key={`${word}-${i}`} className="inline-block overflow-hidden align-bottom pb-[0.06em] mr-[0.22em] last:mr-0">
+                <motion.span
+                  className="inline-block"
+                  initial={reduce ? false : { y: "105%" }}
+                  animate={{ y: "0%" }}
+                  // UX reason: word-by-word rise paces the headline so it is read, not scanned
+                  transition={{ duration: 0.8, ease: EASE, delay: 0.15 + i * 0.06 }}
+                >
+                  {word}
+                </motion.span>
+              </span>
             ))}
           </h1>
 
-          {/* Subline — fades in after headline completes */}
-          {subline && (
-            <motion.p
-              className="font-body text-body-lg text-text/70 mt-6 md:mt-8 max-w-xl leading-relaxed"
-              initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              // UX reason: delayed fade lets the display headline land before supporting copy appears
-              transition={{
-                duration: prefersReducedMotion ? 0.01 : REVEAL_DURATION,
-                ease: EASE,
-                delay: prefersReducedMotion
-                  ? 0
-                  : WORD_DELAY_BASE + words.length * WORD_STAGGER + 0.15,
-              }}
-            >
-              {subline}
-            </motion.p>
-          )}
-
-          {/* Clean Action Links */}
-          <motion.div
-            className="flex flex-wrap items-center gap-4 mt-8 md:mt-10"
-            initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 16 }}
+          <motion.p
+            className="font-body text-body-lg md:text-[1.25rem] text-text/70 mt-6 md:mt-8 max-w-[34ch] leading-relaxed"
+            initial={reduce ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: prefersReducedMotion ? 0.01 : 0.5,
-              delay: prefersReducedMotion
-                ? 0
-                : WORD_DELAY_BASE + words.length * WORD_STAGGER + 0.3,
-            }}
+            // UX reason: supporting line lands after the headline so hierarchy is felt
+            transition={{ duration: 0.6, ease: EASE, delay: afterHeadline }}
           >
-            <a
-              href="#featured-work"
-              data-cursor="true"
-              data-cursor-text="Explore"
-              className="inline-flex items-center gap-2 font-body text-eyebrow uppercase tracking-widest px-6 py-3 rounded-full bg-text/[0.08] hover:bg-text/[0.14] text-text border border-text/[0.12] shadow-sm transition-all duration-micro ease-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <span>Explore Selected Work</span>
-              <span className="text-accent" aria-hidden="true">↓</span>
-            </a>
+            {copy}
+          </motion.p>
 
+          <motion.div
+            className="flex flex-wrap items-center gap-x-8 gap-y-4 mt-8 md:mt-10"
+            initial={reduce ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: EASE, delay: afterHeadline + 0.1 }}
+          >
             <Link
               href="/contact"
               data-cursor="true"
               data-cursor-text="Contact"
-              className="inline-flex items-center gap-2 font-body text-eyebrow uppercase tracking-widest px-6 py-3 rounded-full text-text/70 hover:text-text hover:bg-text/[0.05] border border-text/[0.1] transition-all duration-micro ease-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="group inline-flex items-center gap-3 h-12 px-6 rounded-sharp bg-accent text-on-accent font-body text-[1rem] font-medium whitespace-nowrap transition-transform duration-micro ease-micro hover:-translate-y-px active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
             >
-              <span>Start a Project</span>
-              <span className="text-text/40" aria-hidden="true">→</span>
+              Start a project
+              <ArrowRight
+                size={18}
+                weight="bold"
+                aria-hidden="true"
+                className="transition-transform duration-micro group-hover:translate-x-0.5"
+              />
             </Link>
+
+            <a
+              href="#featured-work"
+              data-cursor="true"
+              data-cursor-text="Work"
+              className="group inline-flex items-center gap-2 font-body text-[1rem] text-text/80 hover:text-text whitespace-nowrap border-b border-text/25 hover:border-text pb-0.5 transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              See the work
+              <ArrowDown
+                size={16}
+                aria-hidden="true"
+                className="transition-transform duration-micro group-hover:translate-y-0.5"
+              />
+            </a>
           </motion.div>
         </div>
 
-        {/* Right column — status badge + scroll indicator */}
-        <motion.div
-          className="col-span-4 md:col-span-1 md:col-start-6 lg:col-span-4 lg:col-start-9 flex flex-row md:flex-col justify-between md:justify-end items-center md:items-end gap-6 md:gap-10 pt-8 md:pt-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{
-            duration: prefersReducedMotion ? 0.01 : 0.5,
-            delay: prefersReducedMotion ? 0 : 0.9,
-            ease: EASE,
-          }}
+        {/* ── Reel: real work as the hero visual ── */}
+        <motion.figure
+          className="col-span-4 md:col-span-6 lg:col-span-5 m-0"
+          initial={reduce ? false : { clipPath: "inset(100% 0% 0% 0%)" }}
+          animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+          // UX reason: the reel uncovers once, so the eye lands on the work after the headline
+          transition={{ duration: 1.1, ease: EASE, delay: 0.35 }}
         >
-          {/* Available for work status pill */}
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-text/[0.03] border border-text/[0.1] backdrop-blur-md">
-            <span
-              className="relative flex h-2 w-2"
-              aria-hidden="true"
+          <div className="relative w-full aspect-[16/10] lg:aspect-[4/5] max-h-[68dvh] overflow-hidden bg-text/[0.04]">
+            <video
+              ref={videoRef}
+              className="absolute inset-0 h-full w-full object-cover"
+              width={1600}
+              height={900}
+              poster="/placeholder-media/hero/studio-buntu-reel-poster.jpg"
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-label="Studio Buntu identity reel"
             >
-              <span
-                className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"
-                style={{
-                  animation: prefersReducedMotion
-                    ? "none"
-                    : "ping 1.6s cubic-bezier(0,0,0.2,1) infinite",
-                }}
-              />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-accent" />
-            </span>
-            <p className="font-body text-eyebrow uppercase tracking-widest text-text/70">
-              Available for Projects
-            </p>
+              <source src="/placeholder-media/hero/studio-buntu-reel-1600.mp4" type="video/mp4" />
+            </video>
           </div>
-
-          {/* Scroll indicator — minimal animated vertical cue */}
-          <a
-            href="#featured-work"
-            className="flex flex-col items-center gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            aria-label="Scroll to featured work"
-            data-cursor="true"
-            data-cursor-text="Scroll"
-          >
-            <p
-              className="font-body text-eyebrow uppercase tracking-widest text-text/30 group-hover:text-text/60 transition-colors duration-micro"
-              style={{ writingMode: "vertical-rl", letterSpacing: "0.15em" }}
+          <figcaption className="mt-3 flex items-baseline justify-between gap-4 font-body text-[0.9rem] text-text/55">
+            <span>Studio Buntu, identity and motion</span>
+            <Link
+              href="/work/studio-buntu"
+              className="text-text/80 hover:text-text border-b border-text/25 hover:border-text transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              Scroll
-            </p>
-            {/* Breathing line — GSAP animates scaleY via ref */}
-            <div
-              className="w-px h-12 bg-text/20 overflow-hidden"
-              aria-hidden="true"
-            >
-              <div
-                ref={scrollLineRef}
-                className="w-full h-full bg-accent origin-top scale-y-0"
-              />
-            </div>
-          </a>
-        </motion.div>
+              View case
+            </Link>
+          </figcaption>
+        </motion.figure>
       </div>
-
-      {/* Keyframes for availability dot ping */}
-      <style>{`
-        @keyframes ping {
-          75%, 100% { transform: scale(2); opacity: 0; }
-        }
-      `}</style>
     </section>
   );
 }

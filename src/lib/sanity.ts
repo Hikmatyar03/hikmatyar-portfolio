@@ -134,6 +134,21 @@ const campaignContentPillar: ServicePillar = {
   capabilityWords: ["Campaigns", "Cover art", "Motion", "Launch"],
 };
 
+const growthAutomationPillar: ServicePillar = {
+  _id: "servicePillar-growth-automation",
+  _type: "servicePillar",
+  name: "Growth & Automation",
+  slug: { _type: "slug", current: "growth-automation" },
+  oneLineDescription: "AI automation, B2B lead generation, and outreach systems.",
+  capabilityWords: ["Automation", "Lead generation", "Outreach"],
+};
+
+export const DEFAULT_SERVICE_PILLARS: ServicePillar[] = [
+  brandIdentityPillar,
+  campaignContentPillar,
+  growthAutomationPillar,
+];
+
 export const DEFAULT_CASE_STUDIES: CaseStudy[] = [
   {
     _id: "caseStudy-studio-buntu",
@@ -146,7 +161,7 @@ export const DEFAULT_CASE_STUDIES: CaseStudy[] = [
     client: "Studio Buntu",
     isOwnVenture: false,
     description:
-      "Comprehensive brand identity, visual system, and motion direction for Studio Buntu — a contemporary design practice.",
+      "Comprehensive brand identity, visual system, and motion direction for Studio Buntu, a contemporary design practice.",
     heroMedia: {
       _type: "projectMedia",
       mediaType: "video",
@@ -329,7 +344,9 @@ export async function getCaseStudies() {
 }
 
 export async function getServicePillars() {
-  return sanityFetch<ServicePillar[]>(SERVICE_PILLARS_QUERY);
+  const res = await sanityFetch<ServicePillar[]>(SERVICE_PILLARS_QUERY);
+  if (res && res.length > 0) return res;
+  return DEFAULT_SERVICE_PILLARS;
 }
 
 export async function getSiteSettings() {

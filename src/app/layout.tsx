@@ -5,7 +5,6 @@ import Nav from "@/components/layout/Nav";
 import Footer from "@/components/layout/Footer";
 import PageTransitionWrapper from "@/components/layout/PageTransitionWrapper";
 import MagneticCursor from "@/components/cursor/MagneticCursor";
-import AsciiCursorScope from "@/components/cursor/AsciiCursorScope";
 import PagePreloader from "@/components/layout/PagePreloader";
 import JsonLd from "@/components/seo/JsonLd";
 
@@ -31,7 +30,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://www.hikmatyar.site",
     siteName: "Hikmatyar",
-    title: "Hikmatyar — Brand Identity & Campaign Designer",
+    title: "Hikmatyar | Brand Identity & Campaign Designer",
     description:
       "Independent brand identity designer and campaign strategist working with founders, studios, and creators. Brand systems built with intent, not templates.",
     images: [
@@ -39,13 +38,13 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Hikmatyar — Brand Identity & Campaign Designer",
+        alt: "Hikmatyar | Brand Identity & Campaign Designer",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Hikmatyar — Brand Identity & Campaign Designer",
+    title: "Hikmatyar | Brand Identity & Campaign Designer",
     description:
       "Independent brand identity designer and campaign strategist working with founders, studios, and creators. Brand systems built with intent, not templates.",
     images: ["/og-image.png"],
@@ -92,9 +91,6 @@ export default function RootLayout({
 
           {/* First visit preloader */}
           <PagePreloader />
-
-          {/* ASCII Ink Bleed cursor reaction layer (z-index 25, hero/landing only) */}
-          <AsciiCursorScope />
 
           {/* Magnetic GSAP cursor system with mix-blend-mode: difference */}
           <MagneticCursor />

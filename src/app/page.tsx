@@ -5,23 +5,15 @@ import HeroSection from "@/components/home/HeroSection";
 import FeaturedWork from "@/components/home/FeaturedWork";
 import ServicesSection from "@/components/home/ServicesSection";
 import AboutSection from "@/components/home/AboutSection";
-import ScrollNavDots from "@/components/ui/ScrollNavDots";
 
 export const metadata: Metadata = {
-  title: "Hikmatyar — Brand Identity & Campaign Designer",
+  title: "Hikmatyar | Brand Identity & Campaign Designer",
   description:
     "Independent brand identity designer and campaign strategist working with founders, studios, and creators. Brand systems built with intent, not templates.",
 };
 
 // ISR: revalidate every 60 s — matches sanityFetch default
 export const revalidate = 60;
-
-const HOME_SECTIONS = [
-  { id: "hero", label: "Intro" },
-  { id: "featured-work", label: "Work" },
-  { id: "services", label: "Services" },
-  { id: "about", label: "About" },
-];
 
 export default async function Home() {
   // Parallel data fetching — all queries fired simultaneously
@@ -34,8 +26,8 @@ export default async function Home() {
   // Load client logos dynamically from folder
   const clientLogos = getClientLogos();
 
-  // 3 most recent case studies for Featured Work
-  const featuredStudies = caseStudies?.slice(0, 3) ?? [];
+  // All case studies: Featured Work features the ones with media and names the rest
+  const featuredStudies = caseStudies ?? [];
 
   const headline =
     siteSettings?.heroHeadline ?? "Brand identity, built with intent.";
@@ -49,13 +41,10 @@ export default async function Home() {
 
   return (
     <>
-      {/* Scroll-synced vertical navigation dots on desktop (A7) */}
-      <ScrollNavDots sections={HOME_SECTIONS} />
-
       {/* Section 1 — Hero */}
       <HeroSection headline={headline} subline={subline} />
 
-      {/* Section 2 — Featured Work (3 most recent case studies from Sanity) */}
+      {/* Section 2: Featured Work */}
       {featuredStudies.length > 0 && (
         <FeaturedWork studies={featuredStudies} />
       )}
